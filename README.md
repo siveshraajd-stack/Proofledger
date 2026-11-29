@@ -7,7 +7,7 @@
 **Evidence-graded 3-way match and GST risk engine for Indian invoices.**
 The payment decision is computed in plain code. No LLM sits in the decision path.
 
-[![CI](https://github.com/siveshraajd-stack/Proofledger/actions/workflows/ci.yml/badge.svg)](https://github.com/siveshraajd-stack/Proofledger/actions/workflows/ci.yml)
+[![CI](https://github.com/OWNER/REPO/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/REPO/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063)
@@ -18,6 +18,8 @@ The payment decision is computed in plain code. No LLM sits in the decision path
 [Quick start](#-quick-start) · [How it works](#-how-it-works) · [Trust tiers](#-trust-tiers) · [Evaluation](#-evaluation-synthetic) · [Security](#-security-model) · [Honest status](#-what-is-built-and-what-is-not)
 
 </div>
+
+> Replace `OWNER/REPO` in the CI badge with your GitHub path.
 
 ---
 

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 340" width="960" height="340" role="img" aria-label="ProofLedger: purchase order, delivery note and invoice flow into a code-only gate that outputs PAY or HOLD">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#151b34"/></linearGradient>
+    <linearGradient id="ac" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <path id="p1" d="M205 125 C 300 125, 330 170, 420 170"/>
+    <path id="p2" d="M205 195 C 300 195, 330 170, 420 170"/>
+    <path id="p3" d="M205 265 C 300 265, 330 170, 420 170"/>
+    <path id="po" d="M540 170 C 600 170, 620 100, 700 100"/>
+    <path id="ph" d="M540 170 C 600 170, 620 240, 700 240"/>
+  </defs>
+  <style>
+    .t{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+    .h{font-family:Inter,Segoe UI,Helvetica,Arial,sans-serif}
+    .ring{animation:spin 14s linear infinite;transform-origin:480px 170px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .pay{animation:payp 6s ease-in-out infinite}
+    .hold{animation:holdp 6s ease-in-out infinite}
+    @keyframes payp{0%,45%{opacity:1}55%,95%{opacity:.25}100%{opacity:1}}
+    @keyframes holdp{0%,45%{opacity:.25}55%,95%{opacity:1}100%{opacity:.25}}
+  </style>
+  <rect width="960" height="340" rx="18" fill="url(#bg)"/>
+  <g opacity=".08" stroke="#8aa4ff"><path d="M0 60H960M0 120H960M0 180H960M0 240H960M0 300H960M120 0V340M240 0V340M360 0V340M480 0V340M600 0V340M720 0V340M840 0V340"/></g>
+
+  <text x="40" y="52" class="h" font-size="30" font-weight="800" fill="url(#ac)">ProofLedger</text>
+  <text x="40" y="76" class="h" font-size="13" fill="#9aa7d1">Evidence-graded 3-way match · GST risk engine · no LLM in the payment decision</text>
+
+  <!-- input docs -->
+  <g class="t" font-size="12" fill="#e6ebff">
+    <g transform="translate(60,100)"><rect width="145" height="50" rx="8" fill="#1c2447" stroke="#38bdf8"/><text x="14" y="22" font-weight="700">PURCHASE ORDER</text><text x="14" y="39" fill="#9aa7d1">what was ordered</text></g>
+    <g transform="translate(60,170)"><rect width="145" height="50" rx="8" fill="#1c2447" stroke="#34d399"/><text x="14" y="22" font-weight="700">DELIVERY NOTE</text><text x="14" y="39" fill="#9aa7d1">what arrived</text></g>
+    <g transform="translate(60,240)"><rect width="145" height="50" rx="8" fill="#1c2447" stroke="#fbbf24"/><text x="14" y="22" font-weight="700">INVOICE</text><text x="14" y="39" fill="#9aa7d1">what is claimed</text></g>
+  </g>
+
+  <g fill="none" stroke="#3b4672" stroke-width="2" stroke-dasharray="4 6">
+    <use href="#p1"/><use href="#p2"/><use href="#p3"/><use href="#po"/><use href="#ph"/>
+  </g>
+
+  <!-- travelling packets -->
+  <g filter="url(#glow)">
+    <circle r="5" fill="#38bdf8"><animateMotion dur="3s" repeatCount="indefinite"><mpath href="#p1"/></animateMotion></circle>
+    <circle r="5" fill="#34d399"><animateMotion dur="3s" begin="0.5s" repeatCount="indefinite"><mpath href="#p2"/></animateMotion></circle>
+    <circle r="5" fill="#fbbf24"><animateMotion dur="3s" begin="1s" repeatCount="indefinite"><mpath href="#p3"/></animateMotion></circle>
+    <circle r="6" fill="#34d399"><animateMotion dur="3s" begin="0s" repeatCount="indefinite" keyPoints="0;1" keyTimes="0;1"><mpath href="#po"/></animateMotion><animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;.45;.5;.95;1" dur="6s" repeatCount="indefinite"/></circle>
+    <circle r="6" fill="#f87171"><animateMotion dur="3s" begin="3s" repeatCount="indefinite"><mpath href="#ph"/></animateMotion></circle>
+  </g>
+
+  <!-- gate -->
+  <g>
+    <circle class="ring" cx="480" cy="170" r="74" fill="none" stroke="url(#ac)" stroke-width="2" stroke-dasharray="10 8"/>
+    <rect x="420" y="120" width="120" height="100" rx="14" fill="#10163a" stroke="url(#ac)" stroke-width="2"/>
+    <text x="480" y="153" text-anchor="middle" class="h" font-size="13" font-weight="700" fill="#e6ebff">DETERMINISTIC</text>
+    <text x="480" y="172" text-anchor="middle" class="h" font-size="13" font-weight="700" fill="#e6ebff">GATE</text>
+    <text x="480" y="196" text-anchor="middle" class="t" font-size="10" fill="#9aa7d1">engine.py · pure code</text>
+  </g>
+
+  <!-- outputs -->
+  <g class="t" font-size="14" font-weight="700">
+    <g class="pay" transform="translate(700,70)"><rect width="200" height="60" rx="10" fill="#0f2a22" stroke="#34d399" stroke-width="2"/><text x="100" y="27" text-anchor="middle" fill="#34d399">PAY · PAY_PARTIAL</text><text x="100" y="46" text-anchor="middle" font-size="11" font-weight="400" fill="#9aa7d1">only what evidence supports</text></g>
+    <g class="hold" transform="translate(700,210)"><rect width="200" height="60" rx="10" fill="#2f1517" stroke="#f87171" stroke-width="2"/><text x="100" y="27" text-anchor="middle" fill="#f87171">HOLD · INCOMPLETE</text><text x="100" y="46" text-anchor="middle" font-size="11" font-weight="400" fill="#9aa7d1">blocking issue or no invoice</text></g>
+  </g>
+
+  <text x="480" y="322" text-anchor="middle" class="t" font-size="11" fill="#6f7ba6">supplier claims, phone calls and document text can never move the gate</text>
+</svg>
