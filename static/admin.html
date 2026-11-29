@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ProofLedger - Vendors &amp; ITC</title>
+<style>
+:root{
+  --paper:#F2F4F8;--rail:#E8ECF5;--sheet:#FFFFFF;--ink:#151C42;--ink2:#4A5275;--rule:#CCD3E5;
+  --t1:#B4BFEE;--t2:#6A7DD8;--t3:#1E2FA0;
+  --pay:#0F7A5F;--part:#A86B00;--hold:#C0341D;--inc:#56608A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI Variable","Segoe UI",system-ui,Roboto,"Helvetica Neue",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0D1126;--rail:#131936;--sheet:#171E40;--ink:#E7EAFB;--ink2:#9DA6CF;--rule:#2B3465;
+  --t1:#38437F;--t2:#6178DE;--t3:#AAB8FF;
+  --pay:#4FD1A5;--part:#F0B54F;--hold:#FF8F7A;--inc:#9DA8D8;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0;letter-spacing:-.005em}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08}
+h2{font-size:22px;line-height:1.2}
+h3{font-size:16px;line-height:1.3}
+p{margin:0}
+a{color:var(--t3);text-underline-offset:3px}
+code,pre{font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.mut{color:var(--ink2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--t3);outline-offset:2px;border-radius:2px}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:28px;padding:0 28px;height:56px;border-bottom:1px solid var(--rule);background:var(--paper);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:700 20px var(--serif)}
+.brand svg{width:26px;height:26px;color:var(--t3)}
+.top nav{display:flex;gap:22px;flex:1}
+.top nav a{color:var(--ink2);text-decoration:none;padding:17px 0 15px;border-bottom:2px solid transparent}
+.top nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.top nav a:hover{color:var(--ink)}
+.chain{display:flex;align-items:center;gap:12px;font-size:13px}
+
+/* controls */
+label{display:block;font-size:13px;color:var(--ink2);margin:14px 0 4px}
+input[type=text],input:not([type]),textarea,select{width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--sheet);color:var(--ink);font:inherit}
+textarea{resize:vertical}
+input[type=text]:focus,input:not([type]):focus,textarea:focus,select:focus{border-color:var(--ink);outline:2px solid var(--t3);outline-offset:0}
+input[type=file]{font:inherit;font-size:13px;max-width:100%}
+.btn{padding:9px 18px;border:1px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);font:600 14px var(--sans);cursor:pointer}
+.btn:hover{background:var(--rail)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:var(--t3);border-color:var(--t3);color:#fff}
+.btn.danger{color:var(--hold);border-color:var(--hold)}
+.btn.small{padding:5px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--t3);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.top-gap{margin-top:12px}
+.err{border-left:4px solid var(--hold);padding:8px 12px;margin:12px 0;color:var(--hold);background:var(--sheet);white-space:pre-wrap;font-size:14px}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:13px;border-bottom-color:var(--ink)}
+td.r,th.r{text-align:right}
+
+/* chips and glyphs */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--dc,var(--ink2))}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dc,var(--ink2))}
+.PAY{--dc:var(--pay)}.PAY_PARTIAL{--dc:var(--part)}.HOLD{--dc:var(--hold)}.INCOMPLETE{--dc:var(--inc)}
+.tg{display:inline-block;width:14px;height:14px;border:1.5px solid var(--t3);border-radius:2px;flex:none;background:linear-gradient(to top,var(--t3) var(--f,0%),transparent var(--f,0%))}
+.tg0{border-style:dashed;--f:0%}.tg1{--f:34%}.tg2{--f:67%}.tg3{--f:100%}
+.hatch{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rule) 4px 5px)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 57px);background:linear-gradient(90deg,var(--rail) 320px,var(--rule) 320px 321px,var(--paper) 321px)}
+.rail{padding:26px 22px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.rail h2{font-size:18px;margin-bottom:2px}
+.rail section+section{margin-top:30px}
+.stage-main{padding:44px 56px 80px;min-width:0}
+.col{max-width:900px}
+.sec{margin-top:52px;padding-top:22px;border-top:1px solid var(--ink)}
+.sec>h2{margin-bottom:6px}
+.sec>.lead{color:var(--ink2);max-width:62ch;margin-bottom:16px}
+
+/* rail: new case */
+.drop{margin:14px 0 0;padding:16px 14px;border:1.5px dashed var(--ink2);border-radius:3px;cursor:pointer;color:var(--ink);font-size:14px;background:transparent}
+.drop span{display:block;color:var(--ink2);font-size:13px;margin-top:3px}
+.drop:hover,.drop.over,#cfiles:focus-visible+.drop{border-color:var(--t3);background:var(--sheet)}
+#cfiles:focus-visible+.drop{outline:2px solid var(--t3);outline-offset:2px}
+#flist{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+#flist li{display:flex;gap:8px;align-items:center;padding:3px 0;word-break:break-all}
+#flist li::before{content:"";width:10px;height:12px;border:1.5px solid var(--t3);border-radius:1px;flex:none}
+#create{margin-top:14px;width:100%}
+
+/* rail: case list */
+.cases{margin-top:10px}
+.case{display:grid;grid-template-columns:5px 1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);padding:12px 6px 12px 0;cursor:pointer;font:inherit}
+.case .tick{grid-row:1/3;background:var(--dc,var(--rule));border-radius:2px}
+.case .cn{font:700 16px/1.25 var(--serif);overflow-wrap:anywhere}
+.case .cd{font-size:13px;font-weight:600;color:var(--dc,var(--ink2))}
+.case .cm{grid-column:2/4;font-size:12.5px;color:var(--ink2)}
+.case:hover{background:var(--paper)}
+.case.sel{background:var(--paper);box-shadow:inset -3px 0 0 var(--ink)}
+
+/* intro */
+.intro p.big{font:400 19px/1.55 var(--serif);max-width:54ch;margin-top:18px}
+.sheets{position:relative;height:330px;margin:38px 0 10px;max-width:640px}
+.sheet{position:absolute;top:0;width:230px;height:300px;padding:18px 18px;background:var(--sheet);border:1px solid var(--ink);border-radius:2px;font:700 15px var(--serif);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.sheet::after{content:"";position:absolute;left:18px;right:18px;top:52px;bottom:18px;background:repeating-linear-gradient(to bottom,transparent 0 17px,var(--rule) 17px 18px)}
+.sheet small{display:block;font:400 12.5px var(--sans);color:var(--ink2);margin-top:2px}
+.sheet:nth-child(1){left:0;transform:rotate(-2deg)}
+.sheet:nth-child(2){left:170px;transform:translateY(16px) rotate(1.5deg)}
+.sheet:nth-child(3){left:340px;transform:translateY(4px) rotate(-1deg)}
+.sheets.joined .sheet:nth-child(1){transform:translate(130px,6px) rotate(-3deg)}
+.sheets.joined .sheet:nth-child(2){transform:translate(150px,12px) rotate(0)}
+.sheets.joined .sheet:nth-child(3){transform:translate(170px,0) rotate(2.5deg)}
+.tierlist{margin:14px 0 0;padding:0;list-style:none;max-width:640px}
+.tierlist li{display:grid;grid-template-columns:22px 170px 1fr;gap:6px 12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--rule)}
+.tierlist b{font-family:var(--serif);font-size:16px}
+.tierlist .tg{transform:translateY(2px)}
+
+/* case head */
+.chead{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;flex-wrap:wrap}
+.chead h1{font-size:clamp(26px,3.4vw,38px)}
+.chead .meta{color:var(--ink2);font-size:13.5px;margin-top:6px}
+
+/* the gate: ribbon and stamp */
+.gate{margin-top:30px;padding:26px 0 8px;border-top:1px solid var(--ink)}
+.gate-top{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.stamp{display:inline-block;font:700 36px/1 var(--serif);color:var(--dc);border:3px double var(--dc);border-radius:4px;padding:10px 20px 12px;transform:rotate(-3deg);flex:none}
+.gate .summary{flex:1;min-width:240px;font:400 18px/1.5 var(--serif);max-width:52ch}
+.ribbon{display:flex;height:38px;margin-top:26px;border:1px solid var(--ink);border-radius:2px;overflow:hidden;background:var(--paper)}
+.ribbon i{display:block;height:100%}
+.ribbon .rp{background:var(--dc)}
+.ribbon .rs{background:var(--t2)}
+.ribbon .rw{flex:1;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--ink2) 4px 5px)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:16px}
+.fig .k{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
+.fig .sw{width:12px;height:12px;border:1px solid var(--ink);flex:none}
+.fig .v{font:700 24px/1.25 var(--serif);margin-top:2px;white-space:nowrap}
+.fig.main .v{color:var(--dc)}
+.gate.enter .ribbon{animation:reveal .9s cubic-bezier(.3,.7,.2,1) both}
+.gate.enter .stamp{animation:land .45s cubic-bezier(.2,1.3,.4,1) .75s both}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes land{from{opacity:0;transform:rotate(-9deg) scale(1.35)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+
+/* human decision recorded */
+.verdict{margin-top:22px;padding:12px 16px;border-left:4px solid var(--ink);background:var(--sheet)}
+.verdict b{font-family:var(--serif);font-size:17px}
+
+/* findings */
+.find{padding:14px 0 14px 18px;border-left:4px solid var(--sev,var(--rule));margin-top:14px;}
+.find.critical{--sev:var(--hold)}.find.warning{--sev:var(--part)}.find.info{--sev:var(--t2)}
+.find h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-size:18px}
+.find .blocks{font:700 13px var(--sans);color:var(--hold);display:inline-flex;align-items:center;gap:6px}
+.find .blocks::before{content:"";width:9px;height:9px;background:var(--hold)}
+.find .code{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.find p{margin-top:6px;max-width:70ch}
+.find .lead{font-weight:600}
+.find .row input{width:auto}
+
+/* strength bar and tiers */
+.strength{display:flex;height:12px;margin:12px 0 10px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.strength i{display:block;height:100%}
+.strength .s0{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ink2) 3px 4px)}
+.strength .s1{background:var(--t1)}.strength .s2{background:var(--t2)}.strength .s3{background:var(--t3)}
+.tierkey{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:8px}
+.tierkey span{display:inline-flex;gap:7px;align-items:center}
+.tiergroup{margin-top:26px}
+.tiergroup>h3{display:flex;align-items:center;gap:10px}
+.tiergroup>h3 small{font:400 13.5px var(--sans);color:var(--ink2)}
+
+pre#doctext{white-space:pre-wrap;color:var(--ink2);margin:12px 0 0;padding:0}
+pre#doctext:empty{display:none}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:3px;max-width:min(560px,90vw);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;font-size:14px;white-space:pre-wrap;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* admin */
+.bigtotal{font:700 clamp(40px,6vw,64px)/1 var(--serif);margin:8px 0 4px}
+.bars{display:grid;grid-template-columns:minmax(150px,230px) 1fr auto;gap:8px 14px;align-items:center;margin-top:12px;font-size:14px}
+.bars .bar{height:14px;background:var(--t3);min-width:2px}
+.bars .bar.p{background:var(--t2)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.st-blocked{color:var(--hold);font-weight:700}
+.st-ok{color:var(--pay);font-weight:600}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tools input{width:auto;min-width:190px}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .shell{background:var(--paper)}
+  .rail{position:static;max-height:none;background:var(--rail);border-bottom:1px solid var(--rule)}
+  .stage-main{padding:28px 18px 60px}
+  .figs{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr}
+  .top{padding:8px 18px;height:auto;gap:8px 20px}
+  .top nav a{padding:6px 0}
+  .tierlist li{grid-template-columns:22px 1fr}
+  .tierlist li span:last-child{grid-column:2}
+  .sheets{transform:scale(.62);transform-origin:left top;height:210px;margin-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+input[type=file]::file-selector-button{margin-right:10px;padding:6px 12px;border:1px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);font:600 13px var(--sans);cursor:pointer}
+input[type=file]::file-selector-button:hover{background:var(--rail)}
+
+/* under a block, supported-but-unreleased money must not look paid */
+.gate.HOLD .rs,.gate.INCOMPLETE .rs,.gate.HOLD .rsw,.gate.INCOMPLETE .rsw{background:repeating-linear-gradient(135deg,var(--t1) 0 4px,var(--t2) 4px 5px)!important;border-color:var(--t2)!important}
+
+.wrap{max-width:1040px;margin:0 auto;padding:44px 28px 90px}
+@media (max-width:900px){.wrap{padding:28px 18px 60px}}
+</style></head><body>
+<header class="top">
+  <a class="brand" href="/" aria-label="ProofLedger home">
+    <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 6h20M3 13h14M3 20h8"/><path d="m15 20 3.5 3.5L24 17" stroke-width="2.6"/></svg>
+    <span>ProofLedger</span>
+  </a>
+  <nav aria-label="Main"><a href="/">Cases</a><a href="/admin" aria-current="page">Vendors &amp; ITC</a></nav>
+  <div class="chain"><span id="cfg" class="mut"></span></div>
+</header>
+<main class="wrap">
+  <h1>Input tax credit at risk</h1>
+  <p class="mut" style="margin-top:12px;max-width:64ch">Upload the GSTR-2B JSON from the GST portal, or the CSV layout in the docs. Open cases are analysed again. An invoice missing from 2B is a warning by default, since the supplier may only be filing late. You can make it blocking in the organisation config.</p>
+  <div class="tools"><input type="file" id="f2b" aria-label="GSTR-2B file" accept=".json,.csv"><input id="p2b" aria-label="Period" placeholder="Period, MMYYYY (optional)"><button class="btn primary" id="up2b">Import GSTR-2B</button></div>
+  <div id="e2b"></div>
+  <div id="itc" class="mut" style="margin-top:26px">Loading...</div>
+
+  <section class="sec">
+    <h2>Vendor master</h2>
+    <p class="lead">Legal names, verified phone numbers and bank history. Blocking a vendor holds every open case from them.</p>
+    <div class="tools"><input id="vg" aria-label="GSTIN" placeholder="GSTIN"><input id="vn" aria-label="Legal name" placeholder="Legal name" style="min-width:260px"><button class="btn" id="vadd">Add or update vendor</button></div>
+    <div id="ev"></div>
+    <div id="vendors" class="mut" style="margin-top:18px">Loading...</div>
+  </section>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+const $=(i)=>document.getElementById(i);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=(v)=>v==null||isNaN(Number(v))?esc(v??"-"):"₹ "+Number(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+let TOKEN=sessionStorage.getItem("pl_token")||"";
+let toastTimer;
+function toast(m){const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),5200);}
+const showErr=(id,m)=>{$(id).innerHTML=m?'<div class="err" role="alert">'+esc(m)+"</div>":"";};
+async function api(path,opts){opts=opts||{};opts.headers=Object.assign({},opts.headers||{});if(TOKEN)opts.headers["Authorization"]="Bearer "+TOKEN;
+ const r=await fetch(path,opts);
+ if(r.status===401){const t=prompt("ProofLedger authentication is on. Paste your API token:");if(t){TOKEN=t.trim();sessionStorage.setItem("pl_token",TOKEN);return api(path,opts);}}
+ if(!r.ok){let m=r.status+" "+r.statusText;try{const j=await r.json();m=typeof j.detail==="string"?j.detail:JSON.stringify(j.detail);}catch(e){}throw new Error(m);}
+ return r.json();}
+const send=(m,p,b)=>api(p,{method:m,headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+
+function bars(obj,cls){
+ const e=Object.entries(obj||{});if(!e.length)return '<p class="mut">Nothing at risk.</p>';
+ const mx=Math.max(...e.map(([,v])=>Number(v)||0))||1;
+ return '<div class="bars num">'+e.map(([k,v])=>"<span>"+esc(k)+'</span><span><i class="bar '+cls+'" style="display:block;width:'+Math.max(1,(Number(v)||0)/mx*100).toFixed(1)+'%"></i></span><b>'+inr(v)+"</b>").join("")+"</div>";}
+
+async function loadItc(){try{const r=await api("/api/itc");
+ $("itc").className="";
+ $("itc").innerHTML='<div class="mut">Total at risk</div><div class="bigtotal num">'+inr(r.total_at_risk)+"</div>"+
+ '<div class="split" style="margin-top:26px"><div><h3>By supplier</h3>'+bars(r.by_supplier,"")+'</div><div><h3>By invoice period</h3>'+bars(r.by_period,"p")+"</div></div>"+
+ '<section class="sec"><h2>Invoices</h2><div class="scroll"><table><tr><th>Invoice</th><th>Supplier</th><th>Status</th><th class="r">Tax</th><th>Detail</th></tr>'+
+ (r.invoices.length?r.invoices.map((i)=>"<tr><td>"+esc(i.invoice)+"</td><td>"+esc(i.supplier_gstin)+"</td><td>"+esc(i.status)+'</td><td class="r num">'+inr(i.tax_amount)+'</td><td class="mut">'+esc((i.details||[]).join("; "))+"</td></tr>").join(""):'<tr><td colspan="5" class="mut">No invoices checked yet. Import a GSTR-2B file to start.</td></tr>')+
+ '</table></div><p class="mut" style="margin-top:12px">Imports: '+esc(r.imports.map((x)=>x.period+" ("+x.n+" invoices)").join(", ")||"none yet")+"</p></section>";}
+ catch(e){$("itc").textContent=e.message;}}
+
+async function loadVendors(){try{const v=await api("/api/vendors");
+ $("vendors").className="";
+ $("vendors").innerHTML=v.length?'<div class="scroll"><table><tr><th>GSTIN</th><th>Name</th><th>Status</th><th>Bank</th><th>Verified phones</th><th></th></tr>'+v.map((x)=>"<tr><td>"+esc(x.gstin)+"</td><td>"+esc(x.legal_name||"")+'</td><td class="'+(x.status==="blocked"?"st-blocked":"st-ok")+'">'+esc(x.status)+"</td><td>"+(x.bank_last4?"ends "+esc(x.bank_last4)+", "+x.bank_history.length+" change(s)":"-")+"</td><td>"+esc(x.phones.map((p)=>p.phone_masked+" (by "+p.verified_by+")").join(", ")||"none")+"</td>"+
+ "<td><button data-g='"+esc(x.gstin)+"' class='link ph'>Add phone</button> &nbsp; <button data-g='"+esc(x.gstin)+"' data-s='"+(x.status==="blocked"?"active":"blocked")+"' class='link st'>"+(x.status==="blocked"?"Unblock":"Block")+"</button></td></tr>").join("")+"</table></div>":'<p class="mut">No vendors yet. They appear when a first invoice is approved, or add one above.</p>';
+ document.querySelectorAll(".ph").forEach((b)=>b.onclick=async()=>{const ph=prompt("Phone number from a trusted source (contract, vendor master), not from an invoice:");if(!ph)return;const how=prompt("How was it verified? (min 10 characters)");if(!how)return;
+  try{await send("POST","/api/vendors/"+b.dataset.g+"/phones",{phone:ph,how:how,verified_by:prompt("Your name:")||""});loadVendors();}catch(e){toast(e.message);}});
+ document.querySelectorAll(".st").forEach((b)=>b.onclick=async()=>{const why=prompt("Reason (min 10 characters):");if(!why)return;
+  try{await send("POST","/api/vendors/"+b.dataset.g+"/status",{status:b.dataset.s,reason:why,actor:prompt("Your name:")||""});loadVendors();loadItc();}catch(e){toast(e.message);}});
+ }catch(e){$("vendors").textContent=e.message;}}
+$("up2b").onclick=async()=>{showErr("e2b","");const f=$("f2b").files[0];if(!f){showErr("e2b","Choose a GSTR-2B file.");return;}
+ const fd=new FormData();fd.append("file",f);if($("p2b").value)fd.append("period",$("p2b").value);
+ try{const r=await api("/api/gstr2b",{method:"POST",body:fd});toast("Imported "+r.records+" invoices for "+r.periods.join(", ")+". "+r.open_cases_reanalyzed+" open case(s) analysed again.");loadItc();}catch(e){showErr("e2b",e.message);}};
+$("vadd").onclick=async()=>{showErr("ev","");try{await send("PUT","/api/vendors/"+encodeURIComponent($("vg").value.trim()),{legal_name:$("vn").value});loadVendors();}catch(e){showErr("ev",e.message);}};
+api("/api/health").then((h)=>{$("cfg").textContent="Config "+h.config+(h.auth?", auth on":"");}).catch(()=>{});
+loadItc();loadVendors();
+</script></body></html>

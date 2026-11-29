@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>ProofLedger</title>
+<style>
+:root{
+  --paper:#F2F4F8;--rail:#E8ECF5;--sheet:#FFFFFF;--ink:#151C42;--ink2:#4A5275;--rule:#CCD3E5;
+  --t1:#B4BFEE;--t2:#6A7DD8;--t3:#1E2FA0;
+  --pay:#0F7A5F;--part:#A86B00;--hold:#C0341D;--inc:#56608A;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","URW Palladio L",Georgia,serif;
+  --sans:"Avenir Next","Segoe UI Variable","Segoe UI",system-ui,Roboto,"Helvetica Neue",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --paper:#0D1126;--rail:#131936;--sheet:#171E40;--ink:#E7EAFB;--ink2:#9DA6CF;--rule:#2B3465;
+  --t1:#38437F;--t2:#6178DE;--t3:#AAB8FF;
+  --pay:#4FD1A5;--part:#F0B54F;--hold:#FF8F7A;--inc:#9DA8D8;
+}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.55 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;margin:0;letter-spacing:-.005em}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08}
+h2{font-size:22px;line-height:1.2}
+h3{font-size:16px;line-height:1.3}
+p{margin:0}
+a{color:var(--t3);text-underline-offset:3px}
+code,pre{font:12.5px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.mut{color:var(--ink2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--t3);outline-offset:2px;border-radius:2px}
+.num{font-variant-numeric:tabular-nums lining-nums}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:28px;padding:0 28px;height:56px;border-bottom:1px solid var(--rule);background:var(--paper);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font:700 20px var(--serif)}
+.brand svg{width:26px;height:26px;color:var(--t3)}
+.top nav{display:flex;gap:22px;flex:1}
+.top nav a{color:var(--ink2);text-decoration:none;padding:17px 0 15px;border-bottom:2px solid transparent}
+.top nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.top nav a:hover{color:var(--ink)}
+.chain{display:flex;align-items:center;gap:12px;font-size:13px}
+
+/* controls */
+label{display:block;font-size:13px;color:var(--ink2);margin:14px 0 4px}
+input[type=text],input:not([type]),textarea,select{width:100%;padding:9px 10px;border:1px solid var(--rule);border-radius:3px;background:var(--sheet);color:var(--ink);font:inherit}
+textarea{resize:vertical}
+input[type=text]:focus,input:not([type]):focus,textarea:focus,select:focus{border-color:var(--ink);outline:2px solid var(--t3);outline-offset:0}
+input[type=file]{font:inherit;font-size:13px;max-width:100%}
+.btn{padding:9px 18px;border:1px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);font:600 14px var(--sans);cursor:pointer}
+.btn:hover{background:var(--rail)}
+.btn.primary{background:var(--ink);color:var(--paper)}
+.btn.primary:hover{background:var(--t3);border-color:var(--t3);color:#fff}
+.btn.danger{color:var(--hold);border-color:var(--hold)}
+.btn.small{padding:5px 12px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;padding:0;color:var(--t3);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.top-gap{margin-top:12px}
+.err{border-left:4px solid var(--hold);padding:8px 12px;margin:12px 0;color:var(--hold);background:var(--sheet);white-space:pre-wrap;font-size:14px}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 12px 9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--ink2);font-size:13px;border-bottom-color:var(--ink)}
+td.r,th.r{text-align:right}
+
+/* chips and glyphs */
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--dc,var(--ink2))}
+.chip::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dc,var(--ink2))}
+.PAY{--dc:var(--pay)}.PAY_PARTIAL{--dc:var(--part)}.HOLD{--dc:var(--hold)}.INCOMPLETE{--dc:var(--inc)}
+.tg{display:inline-block;width:14px;height:14px;border:1.5px solid var(--t3);border-radius:2px;flex:none;background:linear-gradient(to top,var(--t3) var(--f,0%),transparent var(--f,0%))}
+.tg0{border-style:dashed;--f:0%}.tg1{--f:34%}.tg2{--f:67%}.tg3{--f:100%}
+.hatch{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--rule) 4px 5px)}
+
+/* layout */
+.shell{display:grid;grid-template-columns:320px minmax(0,1fr);min-height:calc(100vh - 57px);background:linear-gradient(90deg,var(--rail) 320px,var(--rule) 320px 321px,var(--paper) 321px)}
+.rail{padding:26px 22px 40px;position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto}
+.rail h2{font-size:18px;margin-bottom:2px}
+.rail section+section{margin-top:30px}
+.stage-main{padding:44px 56px 80px;min-width:0}
+.col{max-width:900px}
+.sec{margin-top:52px;padding-top:22px;border-top:1px solid var(--ink)}
+.sec>h2{margin-bottom:6px}
+.sec>.lead{color:var(--ink2);max-width:62ch;margin-bottom:16px}
+
+/* rail: new case */
+.drop{margin:14px 0 0;padding:16px 14px;border:1.5px dashed var(--ink2);border-radius:3px;cursor:pointer;color:var(--ink);font-size:14px;background:transparent}
+.drop span{display:block;color:var(--ink2);font-size:13px;margin-top:3px}
+.drop:hover,.drop.over,#cfiles:focus-visible+.drop{border-color:var(--t3);background:var(--sheet)}
+#cfiles:focus-visible+.drop{outline:2px solid var(--t3);outline-offset:2px}
+#flist{list-style:none;margin:10px 0 0;padding:0;font-size:13px}
+#flist li{display:flex;gap:8px;align-items:center;padding:3px 0;word-break:break-all}
+#flist li::before{content:"";width:10px;height:12px;border:1.5px solid var(--t3);border-radius:1px;flex:none}
+#create{margin-top:14px;width:100%}
+
+/* rail: case list */
+.cases{margin-top:10px}
+.case{display:grid;grid-template-columns:5px 1fr auto;gap:2px 12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--rule);background:none;color:var(--ink);padding:12px 6px 12px 0;cursor:pointer;font:inherit}
+.case .tick{grid-row:1/3;background:var(--dc,var(--rule));border-radius:2px}
+.case .cn{font:700 16px/1.25 var(--serif);overflow-wrap:anywhere}
+.case .cd{font-size:13px;font-weight:600;color:var(--dc,var(--ink2))}
+.case .cm{grid-column:2/4;font-size:12.5px;color:var(--ink2)}
+.case:hover{background:var(--paper)}
+.case.sel{background:var(--paper);box-shadow:inset -3px 0 0 var(--ink)}
+
+/* intro */
+.intro p.big{font:400 19px/1.55 var(--serif);max-width:54ch;margin-top:18px}
+.sheets{position:relative;height:330px;margin:38px 0 10px;max-width:640px}
+.sheet{position:absolute;top:0;width:230px;height:300px;padding:18px 18px;background:var(--sheet);border:1px solid var(--ink);border-radius:2px;font:700 15px var(--serif);transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.sheet::after{content:"";position:absolute;left:18px;right:18px;top:52px;bottom:18px;background:repeating-linear-gradient(to bottom,transparent 0 17px,var(--rule) 17px 18px)}
+.sheet small{display:block;font:400 12.5px var(--sans);color:var(--ink2);margin-top:2px}
+.sheet:nth-child(1){left:0;transform:rotate(-2deg)}
+.sheet:nth-child(2){left:170px;transform:translateY(16px) rotate(1.5deg)}
+.sheet:nth-child(3){left:340px;transform:translateY(4px) rotate(-1deg)}
+.sheets.joined .sheet:nth-child(1){transform:translate(130px,6px) rotate(-3deg)}
+.sheets.joined .sheet:nth-child(2){transform:translate(150px,12px) rotate(0)}
+.sheets.joined .sheet:nth-child(3){transform:translate(170px,0) rotate(2.5deg)}
+.tierlist{margin:14px 0 0;padding:0;list-style:none;max-width:640px}
+.tierlist li{display:grid;grid-template-columns:22px 170px 1fr;gap:6px 12px;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--rule)}
+.tierlist b{font-family:var(--serif);font-size:16px}
+.tierlist .tg{transform:translateY(2px)}
+
+/* case head */
+.chead{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;flex-wrap:wrap}
+.chead h1{font-size:clamp(26px,3.4vw,38px)}
+.chead .meta{color:var(--ink2);font-size:13.5px;margin-top:6px}
+
+/* the gate: ribbon and stamp */
+.gate{margin-top:30px;padding:26px 0 8px;border-top:1px solid var(--ink)}
+.gate-top{display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.stamp{display:inline-block;font:700 36px/1 var(--serif);color:var(--dc);border:3px double var(--dc);border-radius:4px;padding:10px 20px 12px;transform:rotate(-3deg);flex:none}
+.gate .summary{flex:1;min-width:240px;font:400 18px/1.5 var(--serif);max-width:52ch}
+.ribbon{display:flex;height:38px;margin-top:26px;border:1px solid var(--ink);border-radius:2px;overflow:hidden;background:var(--paper)}
+.ribbon i{display:block;height:100%}
+.ribbon .rp{background:var(--dc)}
+.ribbon .rs{background:var(--t2)}
+.ribbon .rw{flex:1;background:repeating-linear-gradient(135deg,transparent 0 4px,var(--ink2) 4px 5px)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-top:16px}
+.fig .k{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--ink2)}
+.fig .sw{width:12px;height:12px;border:1px solid var(--ink);flex:none}
+.fig .v{font:700 24px/1.25 var(--serif);margin-top:2px;white-space:nowrap}
+.fig.main .v{color:var(--dc)}
+.gate.enter .ribbon{animation:reveal .9s cubic-bezier(.3,.7,.2,1) both}
+.gate.enter .stamp{animation:land .45s cubic-bezier(.2,1.3,.4,1) .75s both}
+@keyframes reveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes land{from{opacity:0;transform:rotate(-9deg) scale(1.35)}to{opacity:1;transform:rotate(-3deg) scale(1)}}
+
+/* human decision recorded */
+.verdict{margin-top:22px;padding:12px 16px;border-left:4px solid var(--ink);background:var(--sheet)}
+.verdict b{font-family:var(--serif);font-size:17px}
+
+/* findings */
+.find{padding:14px 0 14px 18px;border-left:4px solid var(--sev,var(--rule));margin-top:14px;}
+.find.critical{--sev:var(--hold)}.find.warning{--sev:var(--part)}.find.info{--sev:var(--t2)}
+.find h3{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;font-size:18px}
+.find .blocks{font:700 13px var(--sans);color:var(--hold);display:inline-flex;align-items:center;gap:6px}
+.find .blocks::before{content:"";width:9px;height:9px;background:var(--hold)}
+.find .code{font-size:12.5px;color:var(--ink2);margin-top:1px}
+.find p{margin-top:6px;max-width:70ch}
+.find .lead{font-weight:600}
+.find .row input{width:auto}
+
+/* strength bar and tiers */
+.strength{display:flex;height:12px;margin:12px 0 10px;border:1px solid var(--ink);border-radius:2px;overflow:hidden}
+.strength i{display:block;height:100%}
+.strength .s0{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--ink2) 3px 4px)}
+.strength .s1{background:var(--t1)}.strength .s2{background:var(--t2)}.strength .s3{background:var(--t3)}
+.tierkey{display:flex;gap:22px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin-bottom:8px}
+.tierkey span{display:inline-flex;gap:7px;align-items:center}
+.tiergroup{margin-top:26px}
+.tiergroup>h3{display:flex;align-items:center;gap:10px}
+.tiergroup>h3 small{font:400 13.5px var(--sans);color:var(--ink2)}
+
+pre#doctext{white-space:pre-wrap;color:var(--ink2);margin:12px 0 0;padding:0}
+pre#doctext:empty{display:none}
+
+/* toast */
+#toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:11px 18px;border-radius:3px;max-width:min(560px,90vw);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;font-size:14px;white-space:pre-wrap;z-index:9}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* admin */
+.bigtotal{font:700 clamp(40px,6vw,64px)/1 var(--serif);margin:8px 0 4px}
+.bars{display:grid;grid-template-columns:minmax(150px,230px) 1fr auto;gap:8px 14px;align-items:center;margin-top:12px;font-size:14px}
+.bars .bar{height:14px;background:var(--t3);min-width:2px}
+.bars .bar.p{background:var(--t2)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.st-blocked{color:var(--hold);font-weight:700}
+.st-ok{color:var(--pay);font-weight:600}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.tools input{width:auto;min-width:190px}
+
+@media (max-width:900px){
+  .shell{grid-template-columns:1fr}
+  .shell{background:var(--paper)}
+  .rail{position:static;max-height:none;background:var(--rail);border-bottom:1px solid var(--rule)}
+  .stage-main{padding:28px 18px 60px}
+  .figs{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr}
+  .top{padding:8px 18px;height:auto;gap:8px 20px}
+  .top nav a{padding:6px 0}
+  .tierlist li{grid-template-columns:22px 1fr}
+  .tierlist li span:last-child{grid-column:2}
+  .sheets{transform:scale(.62);transform-origin:left top;height:210px;margin-bottom:0}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+input[type=file]::file-selector-button{margin-right:10px;padding:6px 12px;border:1px solid var(--ink);border-radius:3px;background:transparent;color:var(--ink);font:600 13px var(--sans);cursor:pointer}
+input[type=file]::file-selector-button:hover{background:var(--rail)}
+
+/* under a block, supported-but-unreleased money must not look paid */
+.gate.HOLD .rs,.gate.INCOMPLETE .rs,.gate.HOLD .rsw,.gate.INCOMPLETE .rsw{background:repeating-linear-gradient(135deg,var(--t1) 0 4px,var(--t2) 4px 5px)!important;border-color:var(--t2)!important}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="ProofLedger home">
+    <svg viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 6h20M3 13h14M3 20h8"/><path d="m15 20 3.5 3.5L24 17" stroke-width="2.6"/></svg>
+    <span>ProofLedger</span>
+  </a>
+  <nav aria-label="Main"><a href="/" aria-current="page">Cases</a><a href="/admin">Vendors &amp; ITC</a></nav>
+  <div class="chain"><span id="chain" role="status"></span><button class="btn small" id="verify">Verify audit chain</button></div>
+</header>
+
+<div class="shell">
+  <aside class="rail">
+    <section>
+      <h2>New case</h2>
+      <label for="cname">Case name</label>
+      <input id="cname" type="text" maxlength="120" placeholder="Sri Murugan, November invoice">
+      <input id="cfiles" class="sr" type="file" multiple accept=".txt,.pdf,.png,.jpg,.jpeg">
+      <label class="drop" for="cfiles" id="drop">Choose or drop the documents
+        <span>Purchase order, delivery notes and invoice. Text, PDF, or scanned images (scans need the optional OCR extra).</span></label>
+      <ul id="flist"></ul>
+      <button class="btn primary" id="create">Analyze</button>
+      <div id="cerr"></div>
+    </section>
+    <section>
+      <h2>Cases</h2>
+      <div id="cases" class="cases mut">Loading...</div>
+    </section>
+  </aside>
+
+  <main class="stage-main" id="detail">
+    <div class="col intro">
+      <h1>Pay what the paperwork proves.</h1>
+      <p class="big">ProofLedger lines up the purchase order, the delivery note and the invoice, grades every claim by how well it is evidenced, and decides in plain code whether to pay, pay part or hold. No AI model touches the decision.</p>
+      <div class="sheets" id="sheets" aria-hidden="true">
+        <div class="sheet">Purchase order<small>What was ordered</small></div>
+        <div class="sheet">Delivery note<small>What arrived</small></div>
+        <div class="sheet">Invoice<small>What is being billed</small></div>
+      </div>
+      <h2 style="margin-top:34px">How a claim earns trust</h2>
+      <ul class="tierlist">
+        <li><i class="tg tg3"></i><b>Checked by a rule</b><span class="mut">Arithmetic, GSTIN checksum. Verifiable by the machine alone.</span></li>
+        <li><i class="tg tg2"></i><b>Corroborated</b><span class="mut">Backed by an independent document.</span></li>
+        <li><i class="tg tg1"></i><b>Found in the document</b><span class="mut">Extracted and located in the document's own text.</span></li>
+        <li><i class="tg tg0"></i><b>Unverified</b><span class="mut">Supplier statements, calls, values not found in the text, low-confidence scans. Never moves the decision.</span></li>
+      </ul>
+      <p class="mut" style="margin-top:22px">Sample documents are in the <code>samples/</code> folder.</p>
+    </div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr = (v) => v == null || isNaN(Number(v)) ? "-" : "₹ " + Number(v).toLocaleString("en-IN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const DEC = {PAY: "Pay", PAY_PARTIAL: "Pay part", HOLD: "Hold", INCOMPLETE: "Incomplete"};
+const decLabel = (d) => DEC[d] || d || "";
+const TIER = [
+  ["Unverified", "supplier statements, calls, values not found in the text"],
+  ["Found in the document", "located in the document's own text"],
+  ["Corroborated", "backed by an independent document"],
+  ["Checked by a rule", "arithmetic and GSTIN checksum"]
+];
+const tg = (n) => '<i class="tg tg' + n + '" aria-hidden="true"></i>';
+let current = null, lastGateKey = "";
+
+let TOKEN = sessionStorage.getItem("pl_token") || "";
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = Object.assign({}, opts.headers || {});
+  if (TOKEN) opts.headers["Authorization"] = "Bearer " + TOKEN;
+  const r = await fetch(path, opts);
+  if (r.status === 401) {
+    const t = prompt("ProofLedger authentication is on. Paste your API token:");
+    if (t) { TOKEN = t.trim(); sessionStorage.setItem("pl_token", TOKEN); return api(path, opts); }
+  }
+  if (!r.ok) {
+    let msg = r.status + " " + r.statusText;
+    try {
+      const j = await r.json();
+      if (typeof j.detail === "string") msg = j.detail;
+      else if (Array.isArray(j.detail)) msg = j.detail.map((d) => (d.loc || []).slice(1).join(".") + ": " + d.msg).join("\n");
+    } catch (e) {}
+    throw new Error(msg);
+  }
+  const ct = r.headers.get("content-type") || "";
+  return ct.includes("json") ? r.json() : r.text();
+}
+const postJSON = (path, body) => api(path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+const showErr = (id, e) => { $(id).innerHTML = '<div class="err" role="alert">' + esc(e.message || e) + "</div>"; };
+let toastTimer;
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 5200);
+}
+
+/* ---------- new case form ---------- */
+function listFiles() {
+  const fl = [...$("cfiles").files];
+  $("flist").innerHTML = fl.map((f) => "<li>" + esc(f.name) + "</li>").join("");
+  const s = $("sheets"); if (s) s.classList.toggle("joined", fl.length > 0);
+}
+$("cfiles").onchange = listFiles;
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => { if (e.dataTransfer && e.dataTransfer.files.length) { $("cfiles").files = e.dataTransfer.files; listFiles(); } });
+
+/* ---------- case list ---------- */
+async function loadCases() {
+  try {
+    const list = await api("/api/cases");
+    $("cases").innerHTML = list.length ? list.map((c) =>
+      '<button class="case ' + esc(c.decision || "") + (current === c.id ? " sel" : "") + '" data-id="' + esc(c.id) + '"' + (current === c.id ? ' aria-current="true"' : "") + '>' +
+      '<span class="tick"></span><span class="cn">' + esc(c.name) + '</span><span class="cd">' + esc(decLabel(c.decision)) + "</span>" +
+      '<span class="cm">' + esc(c.status) + ", " + esc(c.documents) + " documents, " + esc(c.created_at.replace("T", " ").slice(0, 16)) + "</span></button>"
+    ).join("") : "No cases yet. Add documents above to start one.";
+    document.querySelectorAll(".case").forEach((el) => el.onclick = () => openCase(el.dataset.id));
+  } catch (e) { $("cases").textContent = e.message; }
+}
+
+async function openCase(id) {
+  current = id;
+  try { render(await api("/api/cases/" + encodeURIComponent(id))); } catch (e) { $("detail").innerHTML = '<div class="col"><div class="err">' + esc(e.message) + "</div></div>"; }
+  loadCases();
+}
+
+/* ---------- the gate: ribbon and stamp ---------- */
+function gateBlock(g, key) {
+  if (!g) return "";
+  const total = Number(g.invoice_total) || 0, pay = Number(g.payable_amount) || 0;
+  const sup = Math.max(Number(g.supported_amount) || 0, pay);
+  const pct = (v) => total > 0 ? Math.max(0, Math.min(100, v / total * 100)) : 0;
+  const a = pct(pay), b = Math.max(0, pct(sup) - a);
+  const enter = key !== lastGateKey; lastGateKey = key;
+  return '<section class="gate ' + esc(g.decision) + (enter ? " enter" : "") + '" aria-label="Payment decision">' +
+    '<div class="gate-top"><span class="stamp">' + esc(decLabel(g.decision)) + '</span><p class="summary">' + esc(g.summary) + "</p></div>" +
+    '<div class="ribbon" role="img" aria-label="Payable ' + esc(inr(g.payable_amount)) + ", supported " + esc(inr(g.supported_amount)) + ", withheld " + esc(inr(g.withheld_amount)) + ' of ' + esc(inr(g.invoice_total)) + '">' +
+    '<i class="rp" style="width:' + a.toFixed(2) + '%"></i><i class="rs" style="width:' + b.toFixed(2) + '%"></i><i class="rw"></i></div>' +
+    '<div class="figs num">' +
+    '<div class="fig"><div class="k">Invoice total</div><div class="v">' + inr(g.invoice_total) + "</div></div>" +
+    '<div class="fig main"><div class="k"><i class="sw" style="background:var(--dc);border-color:var(--dc)"></i>Payable now</div><div class="v">' + (g.payable_amount == null ? "-" : inr(g.payable_amount)) + "</div></div>" +
+    '<div class="fig"><div class="k"><i class="sw rsw" style="background:var(--t2);border-color:var(--t2)"></i>Supported by evidence</div><div class="v">' + inr(g.supported_amount) + "</div></div>" +
+    '<div class="fig"><div class="k"><i class="sw hatch" style="background:repeating-linear-gradient(135deg,transparent 0 2px,var(--ink2) 2px 3px)"></i>Withheld</div><div class="v">' + inr(g.withheld_amount) + "</div></div>" +
+    "</div></section>";
+}
+
+/* ---------- case detail ---------- */
+function render(c) {
+  const open = c.status === "open";
+  const inv = c.documents.find((d) => d.kind === "invoice");
+  const g = c.gate;
+  let h = '<div class="col">';
+  h += '<div class="chead"><div><h1>' + esc(c.name) + '</h1><div class="meta">' + esc(c.status === "open" ? "Open" : c.status) + ", case " + esc(c.id.slice(0, 8)) + "</div></div>" +
+    '<a href="/api/cases/' + encodeURIComponent(c.id) + '/evidence-pack">Download evidence pack (JSON)</a></div>';
+  h += gateBlock(g, c.id + "|" + (g ? g.decision + g.payable_amount : ""));
+  if (c.decision) {
+    const dv = c.decision.decision;
+    h += '<div class="verdict"><b>' + esc(dv === "approve" ? "Approved" : dv === "reject" ? "Rejected" : dv) + "</b> by " + esc(c.decision.reviewer) +
+      (c.decision.override ? ' <b style="color:var(--hold)">Override of a hold</b>' : "") + '<div class="mut">' + esc(c.decision.reason) + "</div></div>";
+  }
+
+  /* findings */
+  h += '<section class="sec"><h2>Findings (' + c.findings.length + ")</h2>" + (c.findings.length ? c.findings.map((f) => {
+    let x = '<article class="find ' + esc(f.severity) + '"><h3>' + esc(f.title) + (f.blocks_payment ? ' <span class="blocks">Blocks payment</span>' : "") + "</h3>" +
+      '<div class="code">' + esc(f.code) + "</div><p>" + esc(f.explanation) + "</p>";
+    if (f.amount_at_risk != null) x += '<p class="mut">Amount at risk, which may overlap other findings: <span class="num">' + inr(f.amount_at_risk) + "</span></p>";
+    if (f.missing_evidence.length) x += '<p><span class="lead">Evidence that would resolve it:</span> ' + esc(f.missing_evidence.join("; ")) + "</p>";
+    if (f.recommended_action) x += '<p><span class="lead">Next step:</span> ' + esc(f.recommended_action) + "</p>";
+    if (f.code === "BANK_DETAILS_CHANGED" && open && inv && inv.supplier_gstin) {
+      x += '<div class="row top-gap"><input type="text" class="bk-who" aria-label="Your name" placeholder="Your name" style="max-width:170px"><input type="text" class="bk-why" aria-label="How you verified" placeholder="How you verified, e.g. called the known number" style="flex:1;min-width:220px"><button class="btn small bk-go" data-gstin="' + esc(inv.supplier_gstin) + '">Confirm new bank details</button></div>';
+    }
+    return x + "</article>";
+  }).join("") : '<p class="mut" style="margin-top:10px">Nothing found. Every check passed.</p>') + "</section>";
+
+  /* evidence by tier */
+  const counts = [0, 0, 0, 0];
+  c.claims.forEach((k) => { if (counts[k.tier] != null) counts[k.tier]++; });
+  const nClaims = c.claims.length || 1;
+  h += '<section class="sec"><h2>Evidence behind each claim</h2><p class="lead">Every claim is graded by how it is backed. Only uploaded documents can raise a grade.</p>' +
+    '<div class="strength" role="img" aria-label="' + counts.map((n, i) => n + " " + TIER[i][0]).join(", ") + '">' +
+    [3, 2, 1, 0].map((t) => counts[t] ? '<i class="s' + t + '" style="width:' + (counts[t] / nClaims * 100).toFixed(2) + '%"></i>' : "").join("") + "</div>" +
+    '<div class="tierkey">' + [3, 2, 1, 0].map((t) => "<span>" + tg(t) + TIER[t][0] + ", " + counts[t] + "</span>").join("") + "</div>";
+  [3, 2, 1, 0].forEach((t) => {
+    const ks = c.claims.filter((k) => k.tier === t);
+    if (!ks.length) return;
+    h += '<div class="tiergroup"><h3>' + tg(t) + "T" + t + " " + esc(TIER[t][0]) + " <small>" + esc(TIER[t][1]) + '</small></h3><div class="scroll"><table><tr><th>Claim</th><th>Value</th><th>Source</th><th>Why</th></tr>' +
+      ks.map((k) => "<tr><td>" + esc(k.label) + "</td><td class='num'>" + esc(k.value) + "</td><td>" + esc(k.doc_name) + '</td><td class="mut">' + esc(k.reason) + "</td></tr>").join("") + "</table></div></div>";
+  });
+  if (c.statements.length) {
+    h += '<div class="tiergroup"><h3>' + tg(0) + 'Statements <small>Supplier and third-party statements never count toward payment</small></h3><div class="scroll"><table><tr><th>Statement</th><th>Source</th></tr>' +
+      c.statements.map((s) => "<tr><td>" + esc(s.text) + "</td><td>" + esc(s.source) + (s.speaker ? ", " + esc(s.speaker) : "") + "</td></tr>").join("") + "</table></div></div>";
+  }
+  h += "</section>";
+
+  /* documents */
+  h += '<section class="sec"><h2>Documents</h2><div class="scroll"><table><tr><th>File</th><th>Kind</th><th>Number</th><th>Date</th><th class="r">Lines</th><th>SHA-256</th><th></th></tr>' +
+    c.documents.map((d) => "<tr><td>" + esc(d.filename) + "</td><td>" + esc(d.kind.replace("_", " ")) + "</td><td>" + esc(d.number || "-") + "</td><td>" + esc(d.doc_date || "-") +
+      '</td><td class="r num">' + d.items.length + "</td><td><code>" + esc(d.sha256.slice(0, 12)) + '</code></td><td><button class="link viewtext" data-doc="' + esc(d.id) + '">Read text</button></td></tr>').join("") +
+    '</table></div><pre id="doctext"></pre></section>';
+
+  /* verification calls */
+  const callRows = (c.calls || []).map((k) => "<tr><td>" + esc(k.id) + "</td><td>" + esc(k.status) + "</td><td>" + esc(k.finding_id || "-") + "</td><td>" + esc(k.phone_masked) + "</td><td>" +
+    (open && k.status === "proposed" ? '<button class="btn small call-go" data-id="' + esc(k.id) + '">Preview and approve</button> <button class="btn small call-no" data-id="' + esc(k.id) + '">Reject</button>' : "") +
+    (open && k.status === "approved" ? '<button class="btn small call-refresh" data-id="' + esc(k.id) + '">Fetch result</button>' : "") + "</td></tr>").join("");
+  const blockers = c.findings.filter((f) => f.blocks_payment);
+  h += '<section class="sec"><h2>Verification call</h2><p class="lead">A call is never placed on its own. You preview the script and the number, which comes from the vendor master and never from the invoice, and approve each call. The transcript is stored as unverified and does not change the decision.</p>' +
+    (callRows ? '<div class="scroll"><table><tr><th>Call</th><th>Status</th><th>Finding</th><th>Number</th><th></th></tr>' + callRows + "</table></div>" : "") +
+    (open && blockers.length ? '<div class="row top-gap"><select id="callfind" aria-label="Finding to verify" style="max-width:340px">' + blockers.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.id + " " + f.code) + "</option>").join("") +
+      '</select><button class="btn" id="callprop">Propose call script</button></div><div id="callerr"></div>' : "") + "</section>";
+
+  if (open) {
+    h += '<section class="sec"><h2>Add supporting evidence</h2><p class="lead">Upload an amendment, another delivery note or a corrected invoice. The case is verified again automatically.</p><input id="addfiles" aria-label="Supporting documents" type="file" multiple accept=".txt,.pdf,.png,.jpg,.jpeg"><div class="row top-gap"><button class="btn" id="addgo">Upload and re-verify</button></div><div id="adderr"></div></section>';
+    h += '<section class="sec"><h2>Record a supplier statement</h2><p class="lead">For example, what the supplier said on a call. It is stored as unverified and does not change the payment decision. Upload documents to do that.</p>' +
+      '<label for="sttext">Statement</label><textarea id="sttext" rows="2" maxlength="2000"></textarea><div class="row" style="align-items:flex-start"><div style="flex:1;min-width:150px"><label for="stsrc">Source</label><select id="stsrc"><option value="phone_call">Phone call</option><option value="email">Email</option><option value="other">Other</option></select></div><div style="flex:1;min-width:150px"><label for="stwho">Speaker</label><input id="stwho" type="text" maxlength="80"></div><div style="flex:1;min-width:150px"><label for="stfind">About finding</label><select id="stfind"><option value="">None</option>' +
+      c.findings.map((f) => '<option value="' + esc(f.id) + '">' + esc(f.id + " " + f.code) + "</option>").join("") + '</select></div></div><div class="row top-gap"><button class="btn" id="stgo">Record statement</button></div><div id="sterr"></div></section>';
+    h += '<section class="sec"><h2>Your decision</h2>' + (g && g.decision === "HOLD" ? '<p class="lead">The gate says hold. Approving is an override: it needs a reason of at least 15 characters and is logged as an override.</p>' : "") +
+      '<label for="dwho">Reviewer</label><input id="dwho" type="text" maxlength="80" style="max-width:340px"><label for="dwhy">Reason</label><textarea id="dwhy" rows="3" maxlength="1000"></textarea><div class="row top-gap"><button class="btn primary" id="dapp">Approve</button><button class="btn danger" id="drej">Reject</button></div><div id="derr"></div></section>';
+  }
+  h += '<section class="sec"><h2>Audit trail</h2><div id="audit" class="mut">Loading...</div></section></div>';
+  $("detail").innerHTML = h;
+
+  document.querySelectorAll(".viewtext").forEach((a) => a.onclick = async () => {
+    try { $("doctext").textContent = await api("/api/cases/" + encodeURIComponent(c.id) + "/documents/" + encodeURIComponent(a.dataset.doc) + "/text"); } catch (e) { $("doctext").textContent = e.message; }
+  });
+  document.querySelectorAll(".bk-go").forEach((b) => b.onclick = async () => {
+    const box = b.parentElement;
+    try {
+      render(await postJSON("/api/suppliers/" + encodeURIComponent(b.dataset.gstin) + "/confirm-bank", {case_id: c.id, reviewer: box.querySelector(".bk-who").value, reason: box.querySelector(".bk-why").value}));
+      loadCases();
+    } catch (e) { toast(e.message); }
+  });
+
+  const cbase = "/api/cases/" + encodeURIComponent(c.id) + "/calls";
+  if ($("callprop")) $("callprop").onclick = async () => {
+    try { render(await postJSON(cbase, {finding_id: $("callfind").value, language: "en", proposer: ""})); } catch (e) { showErr("callerr", e); }
+  };
+  document.querySelectorAll(".call-go").forEach((b) => b.onclick = async () => {
+    try {
+      const pv = await api(cbase + "/" + b.dataset.id + "/preview");
+      if (!confirm("Call " + pv.phone + " (from the vendor master) with this script?\n\n" + pv.script + "\n\nThe call may be recorded. Continue?")) return;
+      const last4 = prompt("Type the last 4 digits of " + pv.phone + " to confirm:");
+      if (!last4) return;
+      render(await postJSON(cbase + "/" + b.dataset.id + "/approve", {approver: prompt("Your name:") || "", confirm_last4: last4}));
+    } catch (e) { toast(e.message); }
+  });
+  document.querySelectorAll(".call-no").forEach((b) => b.onclick = async () => { try { render(await postJSON(cbase + "/" + b.dataset.id + "/reject", {})); } catch (e) { toast(e.message); } });
+  document.querySelectorAll(".call-refresh").forEach((b) => b.onclick = async () => { try { render(await postJSON(cbase + "/" + b.dataset.id + "/refresh", {source_language: "en"})); } catch (e) { toast(e.message); } });
+  if (open) {
+    $("addgo").onclick = async () => {
+      const fd = new FormData();
+      [...$("addfiles").files].forEach((f) => fd.append("files", f));
+      try { render(await api("/api/cases/" + encodeURIComponent(c.id) + "/documents", {method: "POST", body: fd})); loadCases(); } catch (e) { showErr("adderr", e); }
+    };
+    $("stgo").onclick = async () => {
+      try {
+        render(await postJSON("/api/cases/" + encodeURIComponent(c.id) + "/statements", {text: $("sttext").value, source: $("stsrc").value, speaker: $("stwho").value || null, finding_id: $("stfind").value || null}));
+      } catch (e) { showErr("sterr", e); }
+    };
+    const decide = (d) => async () => {
+      try { render(await postJSON("/api/cases/" + encodeURIComponent(c.id) + "/decision", {decision: d, reviewer: $("dwho").value, reason: $("dwhy").value})); loadCases(); } catch (e) { showErr("derr", e); }
+    };
+    $("dapp").onclick = decide("approve");
+    $("drej").onclick = decide("reject");
+  }
+  api("/api/cases/" + encodeURIComponent(c.id) + "/audit").then((rows) => {
+    $("audit").innerHTML = rows.length ? '<div class="scroll"><table><tr><th>#</th><th>Time (UTC)</th><th>Event</th><th>Hash</th></tr>' + rows.map((r) =>
+      '<tr><td class="num">' + esc(r.seq) + "</td><td class='num'>" + esc(r.ts.replace("T", " ").slice(0, 19)) + "</td><td>" + esc(r.event) + "</td><td><code>" + esc(r.hash.slice(0, 12)) + "</code></td></tr>").join("") + "</table></div>" : "No entries.";
+  }).catch((e) => { $("audit").textContent = e.message; });
+}
+
+$("create").onclick = async () => {
+  $("cerr").innerHTML = "";
+  const files = [...$("cfiles").files];
+  if (!files.length) { showErr("cerr", "Choose at least one file."); return; }
+  const fd = new FormData();
+  fd.append("name", $("cname").value);
+  files.forEach((f) => fd.append("files", f));
+  $("create").disabled = true;
+  try { const c = await api("/api/cases", {method: "POST", body: fd}); current = c.id; render(c); $("cfiles").value = ""; $("cname").value = ""; listFiles(); loadCases(); }
+  catch (e) { showErr("cerr", e); } finally { $("create").disabled = false; }
+};
+$("verify").onclick = async () => {
+  try {
+    const r = await api("/api/audit/verify");
+    $("chain").textContent = r.ok ? "Audit chain intact, " + r.entries + " entries" : "Audit chain broken at entry " + r.broken_at;
+    $("chain").style.color = r.ok ? "var(--pay)" : "var(--hold)";
+  } catch (e) { $("chain").textContent = e.message; }
+};
+loadCases();
+</script>
+</body>
+</html>
